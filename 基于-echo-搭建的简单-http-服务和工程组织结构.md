@@ -1,5 +1,8 @@
+# 基于 echo 搭建的简单 http 服务和工程组织结构  
+
+
 ## http 服务框架选择
-echo 基于其[官网](https://echo.labstack.com/guide/)介绍号称是 Golang web 框架界速度最快的框架。但是在实际的工程中, 这点速度上的差异，相比于一次数据库通信，一次第三方通信真的是小巫见大巫，所以笔者认为选择一个 web 框架允许速度不应该成为选型考虑的主要方面。一个框架是否存在致命的缺陷？是否符合业务的需求？是否能够提高开发效率以及是否符合开发者的个人的喜好？反而是比较重要的。  
+echo 基于其[官网](https://echo.labstack.com/guide/)介绍号称是 Golang web 框架界速度最快的框架。但是在实际的工程中, 这点速度上的差异，相比于一次数据库通信，一次第三方通信真的是小巫见大巫，所以笔者认为选择一个 web 框架运行速度不应该成为选型考虑的主要方面。一个框架是否存在致命的缺陷？是否符合业务的需求？是否能够提高开发效率以及是否符合开发者的个人的喜好？反而是比较重要的。  
 笔者使用过 Golang web 开发框架有大名鼎鼎的 [gin](https://gin-gonic.com/docs/)； 轻量级高性能的路由框架[httprouter](https://github.com/julienschmidt/httprouter), gin 的路由模块就是集成了 httprouter 这也是一个 http 服务框架的核心；以及本文将采用的 [echo](https://echo.labstack.com/guide/)。  
 从功能丰富性和生态的成熟度来说 gin 要优于 echo, 从轻量级和学习曲线上来说 httprouter 也优于 echo。但是，echo 的错误处理方式更符合 Golang 的开发模式，毕竟 Golang 丑陋的错误处理方式，为众多开发者诟病。
 
@@ -172,6 +175,7 @@ project
    |     ├──object/ # 模型聚合层
    |     ├──dao/  # 数据持久层
    |     ├──service/ # 业务逻辑层
+   |     ├──proto/ # grpc proto 文件定义层
    |     ├──interface/ # 接口层，或者是 controller 层
    |     |      ├──rest/ rest 请求 handler 层
    |     |      ├──rpc/  rpc 请求 handler 层
@@ -198,7 +202,8 @@ project
    - object 目录：object 聚合层，由于 model 层的对象是相对较为稳定，不可能随着业务随意改变的，很多场景需要将多个 model 聚合成为一个对象，或者是一些中间的过度对象。因此引入 object 层来满足这些场景，也可以将 object 层是满足业务层多变的特点所引入。   
    - dao 目录： dao 层比较传统，主要用于持久层的操作，比如数据库的增，删，改，查。缓存的写入和读取，消息的发送等。
    - service 目录： service 即业务逻辑层，业务逻辑都在改层实现   
-   - interface 目录：interface 即接口层，或者是控制（controller)，或者 handler 层，是为了满足 http, rpc, mq 服务间差异而设立的层，用于接收请求，处理参数，鉴权，将格式化的参数送入 service 层处理业务逻辑， 并将处理结果以其各自定义返回。   
+   - interface 目录：interface 即接口层，或者是控制（controller)，或者 handler 层，是为了满足 http, rpc, mq 服务间差异而设立的层，用于接收请求，处理参数，鉴权，将格式化的参数送入 service 层处理业务逻辑， 并将处理结果以其各自定义返回。  
+   - proto 目录： 用于存放 rpc 文件定义，及相关生成代码，这个后面章节将会用到。 
    - server.go 文件：主要实现 各个层之间的初始化，聚合等，在上一节中的 “3、服务的聚合封装” 的代码就位于文件中。   
 
 4、pkg 目录： 跟 tandard Go Project Layout 中定义的一样，主要用于存放一些公共的库，用于服务层调用。  
@@ -210,5 +215,39 @@ project
 10、。gitignore 文件： 在 git 中忽略的问题件，比如 config.toml 就需要忽略。  
 
 ## 示例代码
-
+本示例代码中简单模拟实现了账号注册 和 say-hello 的 rest 接口
 [基于echo搭建的http工程](https://github.com/FeifeiyuM/go-microservices-boilerplate/tree/main/chapter1)
+
+请求示例：   
+- say-hello    
+请求   
+```
+curl -i -L -X GET \
+ 'http://0.0.0.0:8511/account/say-hello?name=feifeiyu'
+```   
+返回     
+```json
+{
+	"msg": "Hello feifeiyu"
+}
+```
+
+- 用户注册
+请求
+```
+curl -i -L -X POST \
+   -H "Content-Type:application/json" \
+   -d \
+'{
+  "name": "feifeiyu",
+  "gender": 1,
+  "address": "well street"
+}' \
+ 'http://0.0.0.0:8511/account/register'
+ ```
+ 返回
+ ```json 
+{
+	"msg": "OK"
+}
+ ```
