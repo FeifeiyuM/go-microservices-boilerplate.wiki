@@ -311,4 +311,3 @@ func main() {
 ## 三、示例代码：
 按 《基于 echo 搭建的简单 http 服务和工程组织结构》 定义的工程框架，将 mq 和 grpc 集成进示例工程。
 [整合后工程地址](https://github.com/FeifeiyuM/go-microservices-boilerplate/tree/main/chapter3)
-grpc 调试可以使用 [grpcui](https://github.com/fullstorydev/grpcui)，比较方便。
