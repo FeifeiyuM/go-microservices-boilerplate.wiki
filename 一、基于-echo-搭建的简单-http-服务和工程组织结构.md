@@ -1,7 +1,7 @@
 # 基于 echo 搭建的简单 http 服务和工程组织结构  
 
 
-## http 服务框架选择
+## 一、http 服务框架选择
 echo 基于其[官网](https://echo.labstack.com/guide/)介绍号称是 Golang web 框架界速度最快的框架。但是在实际的工程中, 这点速度上的差异，相比于一次数据库通信，一次第三方通信真的是小巫见大巫，所以笔者认为选择一个 web 框架运行速度不应该成为选型考虑的主要方面。一个框架是否存在致命的缺陷？是否符合业务的需求？是否能够提高开发效率以及是否符合开发者的个人的喜好？反而是比较重要的。  
 笔者使用过 Golang web 开发框架有大名鼎鼎的 [gin](https://gin-gonic.com/docs/)； 轻量级高性能的路由框架[httprouter](https://github.com/julienschmidt/httprouter), gin 的路由模块就是集成了 httprouter 这也是一个 http 服务框架的核心；以及本文将采用的 [echo](https://echo.labstack.com/guide/)。  
 从功能丰富性和生态的成熟度来说 gin 要优于 echo, 从轻量级和学习曲线上来说 httprouter 也优于 echo。但是，echo 的错误处理方式更符合 Golang 的开发模式，毕竟 Golang 丑陋的错误处理方式，为众多开发者诟病。
@@ -41,10 +41,10 @@ func main() {
 ```
 **代码2**
 
-## 实现一个最小的 http 服务
+## 二、实现一个最小的 http 服务
 接下来我们将基于 echo 实现一个最小的 http 服务，将会是一个相对完成的结构，以引出我们接下来要讨论的工程组织结构。
 
-### 1、系统配置
+### 2.1、系统配置
 系统配置文件，对应任何一个系统都是不可或缺的，不管是web服务还是客户端应用在启动的一刻或多或少都会读取配置文件信息。我们通过 **代码3** 来最简模拟读取配置的方法
 ```golang
 // 定义配置信息对象
@@ -61,7 +61,7 @@ func InitConfig() *Config {
 ```
 **代码3**
 
-### 2、处理函数和路由的实现
+### 2.2、handler函数和路由的实现
 路由和其对应的处理函数，是实现一个 http 接口的最基本的元素，这意思我们熟悉的 MVC 分层结构中对应的 C(Controller) 层，详见**代码4**
 ```golang
 // 定义一个 handler 对象
@@ -84,7 +84,7 @@ func (h *handler) Router(r *echo.Echo) {
 ```
 **代码4**
 
-### 3、服务的聚合封装
+### 2.3、服务的聚合封装
 服务的聚合和封装主要是将服务相关的各个部分聚合封装在一起，主要目的是将服务的初始化，启动关闭，以及工程基础相关的功能封装在一起，详见**代码5**
 ```golang
 // 定义服务封装对象
@@ -131,7 +131,7 @@ func (s *server) Close() {
 ```
 **代码5**
 
-### 4、服务启动
+### 2.4、服务启动
 启动服务是指按顺序执行服务启动的相关流程，从使整个服务开始运行，详见**代码6**
 ```golang
 func StartServer() {
@@ -159,7 +159,7 @@ func main() {
 ```
 **代码6**
 
-## 工程框架的组织
+## 三、工程框架的组织
 本文的 Golang 工程组织结构主要遵循 [Standard Go Project Layout](https://github.com/golang-standards/project-layout/blob/master/README_zh.md) 的设计, 详细设计逻辑可以参考文档中说明。  
 
 工程结构图如**图1**
@@ -196,7 +196,7 @@ project
 2、docs 目录：主要用于放置工程各种文档，比如 数据库 schema, 接口文档等。   
 
 3、internal 目录：在 internal 目录下说明这部分代码是工程的私有程序，无法被外部代码导入的，我们将工程业务逻辑代码都置于该层之下。   
-服务层的代码，是以经典的 M(model) V(view) C(controller) 结构组织, 或者更准确的说是 C(controller) L(logic/service), D(dao/repository) 结构。   
+服务层的代码，是基于经典的 M(model) V(view) C(controller) 结构，并吸收一部分 DDD (Domain Driver Design) 思想扩展开来的。   
    - conf 目录：conf 即配置层，主要用于实现配置文件定义，加载相关的逻辑， 上一节 “1、系统配置” 相关逻辑代码就置于该目录下。   
    - model 目录：model 即模型层，用于放置存储层的数据对象定义，对一类比较基本稳定的对象定义，比如：数据库中的账号表 account 对应于 model 中 Account 对象。    
    - object 目录：object 聚合层，由于 model 层的对象是相对较为稳定，不可能随着业务随意改变的，很多场景需要将多个 model 聚合成为一个对象，或者是一些中间的过度对象。因此引入 object 层来满足这些场景，也可以将 object 层是满足业务层多变的特点所引入。   
