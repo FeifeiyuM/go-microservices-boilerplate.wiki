@@ -1,9 +1,9 @@
 # RPC(gRPC)服务和消息中间件(NSQ)的集成
 
-随着服务的发展，会越来越复杂，除了 rest（http) 服务 之外， 越来越多的服务同时会接入 rpc 服务和 消息中间件。本文将基于 gRPC 和 nsq 分别介绍如何接入 rpc 服务和 nsq 服务。
+随着服务的发展，会越来越复杂，除了 rest（http) 服务 之外， 越来越多的服务会同时接入 rpc 服务和消息中间件。本文将基于 gRPC 和 nsq 分别介绍如何接入 rpc 服务和 nsq 服务。
 
 ## 一、GRPC 服务简单接入
-Golang 版本的 gRPC Quick Start 可以参见[官方教程](https://www.grpc.io/docs/languages/go/quickstart/)。本文就不介绍怎样编写 [Protocol Buffer](https://developers.google.com/protocol-buffers) 文件， Protocol Buffer 编译器的安装和 Protocol Buffer 文件的编译。   
+Golang 版本的 gRPC Quick Start 可以参见[官方教程](https://www.grpc.io/docs/languages/go/quickstart/)。本文就不介绍 proto 文件语法 [Protocol Buffer](https://developers.google.com/protocol-buffers)，Protocol Buffer 编译器的安装和 Protocol Buffer 文件的编译。   
 
 在这里我们实现在 《基于 echo 搭建的简单 http 服务和工程组织结构》 一文中我们实现的用户注册功能。   
 ### 1.1 proto 文件编辑 **代码1**
@@ -36,9 +36,9 @@ service Account {
 }
 ```
 **代码1**
-生成通过命令  protoc --go_out=./pb --go_opt=paths=source_relative --go-grpc_out=./pb --go-grpc_opt=paths=source_relative ./account.proto 生成 pb 文件，并将其放置在当前目录的 pb 路径下
+生成通过命令  protoc --go_out=./pb --go_opt=paths=source_relative --go-grpc_out=./pb --go-grpc_opt=paths=source_relative ./account.proto 生成 pb 文件，并将其放置在当前目录的 pb 路径下。
 
-### 1.2 简单gRPC 服务 CODE 实现,
+### 1.2 简单 gRPC 服务代码实现
 如下： **代码2**
 ```golang 
 
@@ -137,23 +137,27 @@ func main() {
 
 
 ## 二、 NSQ 消息服务(消费者)接入
-NSQ是一个基于 Golang 语言的分布式实时消息平台，本文中将其与基于 Golang 的微服务框架集成做例子是由于作者在工作中常用。 关于 NSQ 架构的介绍可以详见[NSQ官方介绍](https://nsq.io/overview/design.html)。   
+NSQ是一个基于 Golang 语言的分布式实时消息平台，本文中将其与基于 Golang 的微服务框架集成作为例子。 关于 NSQ 架构的介绍可以详见[NSQ官方介绍](https://nsq.io/overview/design.html)。   
 
 Golang 的 NSQ 客户端我们将采用其官方的 package [go-nsq](https://github.com/nsqio/go-nsq)。
 
 模仿**代码3**的结构，我们将 NSQ 服务也整理成 rpc 或者 rest 接口一样模式。消息的 topic 就相当于 rest 接口的路由，如下**代码4**
 
-从 nsq-go 官方教程的介绍来说，nsq consumer 并不是想 echo 或者 grpc 一样一个 echo.Echo 或者 grpc.Server 对象可以注册多个 handler 函数。一个 nsq.Consumer 对象只能接收一个 handler 函数。因此我们为了实现 echo 或者 grpc 一样的代码组织逻辑，我们需要做一定封装。
+从 nsq-go 官方教程的介绍来说，nsq consumer 并不是像 echo 或者 grpc 一样， 一个 echo.Echo 或者 grpc.Server 对象可以注册多个 handler 函数。一个 nsq.Consumer 对象只能接受一个 handler 函数。因此我们为了实现 echo 或者 grpc 一样的代码组织逻辑，我们需要做一定封装。
 
 ### 2.1 NSQ 对象封装
 我们可以将定义一个 NSQ 封装对象，对象中可以包含多个 nsq.Consumer 对象，并在该对象的基础上封装 topic，handler 的注册逻辑，以实现类似 echo 一样的路由配置, 如下： **代码3**  
 ```golang
 // 定义 新的 NsqConsumer 对象
 type NsqConsumer struct {
-	lookupds            []string  // nsq lookupds 地址
-	lookupdPollInterval time.Duration // nsq consumer config 
-	maxInFlight         int // nsq consumer config
-	consumers []*nsq.Consumer  // 注册的 consumers 对象
+	// nsq lookupds 地址
+	lookupds            []string  
+	// nsq consumer config 
+	lookupdPollInterval time.Duration 
+	// nsq consumer config
+	maxInFlight         int 
+	// 注册的 consumers 对象
+	consumers []*nsq.Consumer  
 }
 // 消息 handler 函数定义
 // 参考了 grpc， echo 的 handler 函数。引入两个参数一个是 context 上下文，一个是 nsq 的消息体
@@ -206,7 +210,7 @@ func (n *NsqConsumer) Close() {
 **代码3**  
 
 ### 2.2 nsq 服务 code 简单实现
-有了上一节 NsqConsumer 对象的铺垫，我们接下来实现类似 **简单gRPC 服务 CODE 实现** 这样的组织结构就相对清晰了, 简单实现如下 **code4** 所示
+有了上一节 NsqConsumer 对象的铺垫，我们接下来实现类似 **简单 gRPC 服务 CODE 实现** 这样的组织结构就相对清晰了, 简单实现如下 **code4** 所示
 ```golang
 // 读取配置文件
 type Config struct {
